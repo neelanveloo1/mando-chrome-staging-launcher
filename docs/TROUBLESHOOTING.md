@@ -15,11 +15,15 @@ Quit Chrome with **⌘Q** and open the gold Mando icon. It downloads and verifie
 
 If you open ordinary Chrome directly, the launcher’s immediate update check does not run.
 
+## Extension disappears every time Chrome restarts
+
+You are on launcher 1.2.3, or you loaded `~/Mando/StagingExtension` by hand. Chrome still holds a hidden record of the old extension ID on that folder, and with two records on one folder it loads neither after a restart. Removing the extension in `chrome://extensions` does not clear the hidden record, because Chrome does not list it.
+
+Install launcher 1.2.4 or newer, quit Chrome with **⌘Q**, and open the gold Mando icon. Then, once, in `chrome://extensions`: turn on **Developer mode**, click **Load unpacked**, select `~/Mando/StagingExtension-fggnehdm`, and sign in to the extension.
+
 ## Launcher says “Staging extension identity changed”
 
-The extension team gave the staging extension a new key, and the installed launcher only accepts the one it was built with. Nothing was changed on your Mac. Install the latest launcher ZIP, quit Chrome with **⌘Q**, and open the gold Mando icon.
-
-A new key means a new extension ID, and Chrome will not move an unpacked extension to it. In `chrome://extensions`, remove the old **Mando AI Docs - Staging** entry, click **Load unpacked**, select `~/Mando/StagingExtension`, and sign in to the extension again.
+The extension team gave the staging extension a new key, and the installed launcher only accepts the one it was built with. Nothing was changed on your Mac. Install the latest launcher ZIP, quit Chrome with **⌘Q**, and open the gold Mando icon. The new launcher installs into a new folder and tells you which one to load in `chrome://extensions`.
 
 Launchers before 1.2.3 report the same problem as “Mando Chrome could not verify the latest build”.
 
@@ -49,8 +53,8 @@ That is expected. Load the unpacked staging extension once in each profile that 
 
 - Launcher: `~/Library/Logs/MandoChrome/launcher.log`
 - Background updater: `~/Library/Logs/MandoChrome/monitor.log`
-- Extension folder: `~/Mando/StagingExtension`
-- Previous verified build: `~/Mando/StagingExtension.previous`
+- Extension folder: `~/Mando/StagingExtension-fggnehdm`
+- Previous verified build: `~/Mando/StagingExtension-fggnehdm.previous`
 
 Review logs for sensitive information before sharing them. Never share GitHub tokens or Chrome profile files.
 

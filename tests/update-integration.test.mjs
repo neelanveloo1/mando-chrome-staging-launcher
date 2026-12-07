@@ -16,11 +16,26 @@ test(
       const key = readFileSync(launcher, 'utf8').match(
         /readonly EXPECTED_MANIFEST_KEY="([^"]+)"/,
       )[1];
+      const id = readFileSync(launcher, 'utf8').match(
+        /readonly EXPECTED_EXTENSION_ID="([a-p]{32})"/,
+      )[1];
       const home = join(root, 'home'),
         fixture = join(root, 'fixture'),
-        ext = join(home, 'Mando/StagingExtension');
+        ext = join(home, 'Mando/StagingExtension-' + id.slice(0, 8)),
+        legacy = join(home, 'Mando/StagingExtension'),
+        legacyPrevious = join(home, 'Mando/StagingExtension.previous'),
+        unrelated = join(home, 'Mando/.StagingExtension.transaction-backup'),
+        reminder = join(home, 'Mando/.load-unpacked-pending');
       mkdirSync(fixture, { recursive: true });
       mkdirSync(ext, { recursive: true });
+      // What a launcher before 1.2.4 left behind, plus a folder it did not write.
+      for (const dir of [legacy, legacyPrevious, unrelated]) mkdirSync(dir, { recursive: true });
+      writeFileSync(join(legacy, 'mando-chrome-artifact.json'), '{}');
+      writeFileSync(
+        join(legacyPrevious, 'manifest.json'),
+        JSON.stringify({ manifest_version: 3, name: 'Mando AI Docs - Staging', version: '1.0' }),
+      );
+      writeFileSync(join(unrelated, 'notes.txt'), 'not ours');
       const manifest = {
         manifest_version: 3,
         name: 'Mando AI Docs - Staging',
@@ -80,6 +95,8 @@ test(
       let result = run('1');
       assert.equal(result.status, 0, result.stdout + result.stderr);
       assert.equal(JSON.parse(readFileSync(marker)).artifact_sha, 'a'.repeat(40));
+      // Nothing is retired while Chrome is open.
+      assert.ok(existsSync(legacy) && existsSync(legacyPrevious) && !existsSync(reminder));
       result = run('0');
       assert.equal(result.status, 0, result.stdout + result.stderr);
       const installed = JSON.parse(readFileSync(marker));
@@ -94,7 +111,13 @@ test(
       );
       assert.equal(readFileSync(join(ext, 'worker.js'), 'utf8'), '// fixture background worker\n');
       assert.ok(installedManifest.permissions.includes('nativeMessaging'));
-      assert.ok(existsSync(join(home, 'Mando/StagingExtension.previous/manifest.json')));
+      assert.ok(existsSync(ext + '.previous/manifest.json'));
+      // The old folders are gone, a folder the launcher did not write is not,
+      // and the reminder waits for a launch a person can see.
+      assert.ok(!existsSync(legacy) && !existsSync(legacyPrevious));
+      assert.ok(existsSync(join(unrelated, 'notes.txt')));
+      assert.ok(existsSync(reminder));
+      assert.match(result.stdout, /Removed legacy staging folder/);
       result = run('0', { TEST_FORBID_DOWNLOAD: '1' });
       assert.equal(result.status, 0, result.stdout + result.stderr);
       writeFileSync(metadata, JSON.stringify(releases('sha256:' + 'b'.repeat(64))));
