@@ -15,9 +15,6 @@ readonly ASSET_NAME="dist-staging.zip"
 readonly MAX_RELEASES=30
 readonly RELEASES_ENDPOINT="repos/${REPOSITORY}/releases?per_page=${MAX_RELEASES}"
 readonly ASSETS_ENDPOINT="repos/${REPOSITORY}/releases/assets"
-readonly EXTENSION_DIR="$HOME/Mando/StagingExtension"
-readonly PREVIOUS_DIR="$HOME/Mando/StagingExtension.previous"
-readonly TRANSACTION_BACKUP="$HOME/Mando/.StagingExtension.transaction-backup"
 readonly BASE_DIR="$HOME/Mando"
 readonly CACHE_DIR="$HOME/Library/Caches/MandoChrome"
 readonly LOCK_DIR="$CACHE_DIR/update.lock"
@@ -30,6 +27,21 @@ readonly EXPECTED_EXTENSION_NAME="Mando AI Docs - Staging"
 # scripts/install-native-host.js too; tests/identity.test.mjs holds them together.
 readonly EXPECTED_MANIFEST_KEY="MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyEf+qDHqqWGXhmbVtgKYR6KqZh5lo/HbrGyO89knHDjgoDfTtEqNgl9QanJFnUd3xXrdQaJr8puLZ2xl3KKuqWKn9fqly4d1RZ5NX87YDnAQ06+EfOfzlCN4xUDx4OUSPai+CgWqaxwvW2+HryjlH7kwUpuYLkDmbnvbxvginE1+AUay+191jQPCCFfjhQU4A0G6JTOWuufg4l4tYa+ShPZ+BLChsXrQlC/xgwIWDlWY9BYZsnIc0q514xrI42JBf//oW86ELysqg4Y82W4mkLhHWyEhnO67iqp0K3UJRo51CTNpWAkmeUCAG8wv7n9GKxGofOxx9w49jV+3pv0afwIDAQAB"
 readonly EXPECTED_EXTENSION_ID="fggnehdmbmlkfnipkodifajajdemajgb"
+# One folder per extension identity. Chrome remembers an unpacked extension by
+# ID and folder. After the key change, the old ID's record stays in the profile,
+# hidden, still pointing at the old folder. While that folder holds a build,
+# Chrome loads neither that record nor a new one on the same folder after a
+# restart, so the extension vanishes every time Chrome reopens. A folder named
+# after the ID never collides with an older identity's record.
+readonly EXTENSION_DIR="$HOME/Mando/StagingExtension-${EXPECTED_EXTENSION_ID:0:8}"
+readonly PREVIOUS_DIR="$EXTENSION_DIR.previous"
+readonly TRANSACTION_BACKUP="$HOME/Mando/.StagingExtension-${EXPECTED_EXTENSION_ID:0:8}.transaction-backup"
+# Where launchers before 1.2.4 kept staging, whatever its identity.
+readonly LEGACY_EXTENSION_DIR="$HOME/Mando/StagingExtension"
+readonly LEGACY_PREVIOUS_DIR="$HOME/Mando/StagingExtension.previous"
+readonly LEGACY_TRANSACTION_BACKUP="$HOME/Mando/.StagingExtension.transaction-backup"
+readonly RELOAD_PENDING_MARKER="$HOME/Mando/.load-unpacked-pending"
+readonly RELOAD_MESSAGE="Staging moved to a new folder so Chrome keeps it between restarts. In Chrome, open the Extensions page, turn on Developer mode, click Load unpacked and choose $EXTENSION_DIR. You only do this once."
 readonly STALE_MESSAGE="Mando Chrome has been updated. Close Chrome when convenient, then reopen it using Mando Chrome."
 readonly AUTH_MESSAGE="Mando Chrome cannot read the private staging build. Sign in with GitHub CLI, or store a read-only token in macOS Keychain."
 readonly VERIFY_MESSAGE="Mando Chrome could not verify the latest build. Existing extension files were left untouched."
@@ -547,6 +559,42 @@ install_candidate_transactionally() {
   return 0
 }
 
+# Remove the pre-1.2.4 folders once this identity's folder is installed, so the
+# hidden record Chrome keeps for the old identity has nothing left to load.
+# Only folders this launcher wrote are removed, and only while Chrome is closed.
+retire_legacy_install() {
+  local dir retired=0
+
+  [[ -d "$EXTENSION_DIR" ]] || return 0
+  for dir in "$LEGACY_EXTENSION_DIR" "$LEGACY_PREVIOUS_DIR" "$LEGACY_TRANSACTION_BACKUP"; do
+    [[ -d "$dir" && ! -L "$dir" ]] || continue
+    if [[ -f "$dir/$METADATA_FILENAME" || "$(plist_extract "name" "$dir/manifest.json" || true)" == "$EXPECTED_EXTENSION_NAME" ]]; then
+      /bin/rm -rf -- "$dir"
+      retired=1
+      log "Removed legacy staging folder $dir"
+    else
+      log "Left $dir in place: it is not a folder this launcher wrote"
+    fi
+  done
+
+  if [[ "$retired" == "1" ]]; then
+    : > "$RELOAD_PENDING_MARKER"
+  fi
+}
+
+# Every successful path ends here. Chrome has to be pointed at the new folder
+# once; the reminder waits for a launch a person can see.
+finish_and_open_chrome() {
+  if ! is_chrome_running; then
+    retire_legacy_install
+  fi
+  if [[ -e "$RELOAD_PENDING_MARKER" && "${MANDO_STAGING_BACKGROUND:-0}" != "1" && "${MANDO_STAGING_NO_UI:-0}" != "1" ]]; then
+    show_alert "One step left in Chrome" "$RELOAD_MESSAGE"
+    /bin/rm -f -- "$RELOAD_PENDING_MARKER"
+  fi
+  open_chrome
+}
+
 main() {
   local metadata_file remote_sha remote_size installed_sha
   local chrome_was_running zip_file actual_size computed_sha extract_dir candidate
@@ -603,7 +651,7 @@ main() {
   log "Installed SHA: ${installed_sha:-none}; latest release: $REMOTE_TAG (asset $REMOTE_ASSET_ID, sha256 $remote_sha); Chrome running: $chrome_was_running"
 
   if [[ "$installed_sha" == "$remote_sha" ]] && bridge_is_current; then
-    open_chrome
+    finish_and_open_chrome
     exit 0
   fi
 
@@ -675,7 +723,7 @@ main() {
 
   log "Installed staging release $REMOTE_TAG ($remote_sha)"
   show_notification "Mando Chrome is current: staging $REMOTE_VERSION"
-  open_chrome
+  finish_and_open_chrome
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then

@@ -30,3 +30,21 @@ test('the native host and its registration allow exactly that extension', () => 
     assert.deepEqual(origins, [origin], file);
   }
 });
+
+test('the staging folder is named after the extension ID everywhere it is written down', () => {
+  const folder = 'Mando/StagingExtension-' + id.slice(0, 8);
+  assert.ok(
+    launcher.includes(
+      'readonly EXTENSION_DIR="$HOME/Mando/StagingExtension-${EXPECTED_EXTENSION_ID:0:8}"',
+    ),
+  );
+  for (const file of [
+    'install-mando-chrome.sh',
+    'uninstall-mando-chrome.sh',
+    'README.md',
+    'docs/TROUBLESHOOTING.md',
+    'docs/DEVELOPMENT.md',
+  ]) {
+    assert.ok(readFileSync(file, 'utf8').includes(folder), file + ' names ' + folder);
+  }
+});

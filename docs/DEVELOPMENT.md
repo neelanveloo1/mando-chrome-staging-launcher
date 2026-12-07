@@ -68,7 +68,9 @@ If the extension team changes the key again, every newer build is refused with â
 - the allowed origin in `native-host.js`
 - `allowed_origins` in `scripts/install-native-host.js`
 
-`tests/identity.test.mjs` fails if they disagree. Teammates have to remove the old unpacked entry and load `~/Mando/StagingExtension` again, because Chrome will not move an installed extension to a new ID.
+`tests/identity.test.mjs` fails if they disagree.
+
+The extension folder is named after the first eight letters of the ID, today `~/Mando/StagingExtension-fggnehdm`, and that name follows `EXPECTED_EXTENSION_ID` on its own. Keep it that way. Chrome remembers an unpacked extension by ID and folder, and when a folder's manifest starts hashing to another ID Chrome keeps the old record, hides it, and then refuses to load anything from that folder after a restart. A new ID therefore needs a new folder, and teammates load that folder once with **Load unpacked**. The launcher removes the folders older launchers wrote and reminds the person on the next launch they can see. Update the folder name in the installer text and the docs when the ID changes; the same test checks them.
 
 ## Releases
 

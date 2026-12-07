@@ -112,7 +112,7 @@ fi
 /bin/echo "Next:"
 /bin/echo "1. Close Chrome normally."
 /bin/echo "2. Open $DEST_APP."
-/bin/echo "3. In chrome://extensions, load unpacked from $HOME/Mando/StagingExtension once."
+/bin/echo "3. In chrome://extensions, load unpacked from $HOME/Mando/StagingExtension-fggnehdm once."
 /bin/echo "4. Drag Mando Chrome from $DEST_DIR into the Dock."
 /bin/echo "5. In Chrome, visit https://mando-chrome-status.vercel.app/ for live red/green status."
 /bin/echo "The background monitor updates staging while Chrome is closed."

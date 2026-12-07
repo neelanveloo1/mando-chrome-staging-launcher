@@ -37,7 +37,7 @@ You need **macOS 12+**, **Google Chrome 116+**, and a GitHub account with read a
 
 3. **Quit Chrome with ⌘Q.** Then open **Mando Chrome** from your user Applications folder: `~/Applications`.
 
-4. **Load staging once.** In Chrome, open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select `~/Mando/StagingExtension`.
+4. **Load staging once.** In Chrome, open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select `~/Mando/StagingExtension-fggnehdm`.
 
 5. **Add the gold icon to your Dock.** Drag **Mando Chrome** from `~/Applications` into the Dock. Then open the [dashboard](https://mando-chrome-status.vercel.app/) in Chrome.
 
@@ -49,9 +49,11 @@ If macOS blocks installation, the package is locally signed but **not Apple-nota
 
 Install the latest ZIP over your existing launcher, quit Chrome with **⌘Q**, and open it using the gold icon once. Then refresh the dashboard.
 
-Your extension data stays in place, except for the one-time move to 1.2.3 described below. Old private status links from version 1.1.0 are no longer needed.
+Your extension data stays in place, except for the one-time move to 1.2.4 described below. Old private status links from version 1.1.0 are no longer needed.
 
-**Stuck on staging 1.96.9, or told that Mando Chrome “could not verify the latest build”?** On 24 November 2026 the staging extension moved to the key of its Chrome Web Store listing, which gave it a new extension ID. Launchers before 1.2.3 accept only the old key, so they refuse every newer build. Install 1.2.3 or newer, quit Chrome with **⌘Q**, and open the gold icon once. Chrome does not carry an unpacked extension over to a new ID, so this one time open `chrome://extensions`, remove the old **Mando AI Docs - Staging** entry, click **Load unpacked**, select `~/Mando/StagingExtension` again, and sign in to the extension. If the same profile also has staging installed from the Chrome Web Store, keep only one of the two: they share an ID.
+**Staging stuck on 1.96.9, “could not verify the latest build”, or the extension vanishing every time Chrome restarts?** Install 1.2.4 or newer, quit Chrome with **⌘Q**, and open the gold icon once. It will tell you there is one step left: in `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, select `~/Mando/StagingExtension-fggnehdm`, and sign in to the extension. You do this once.
+
+Why: on 24 November 2026 the staging extension moved to the key of its Chrome Web Store listing, which gave it a new extension ID. Launchers before 1.2.3 accept only the old key and refuse every newer build. 1.2.3 accepted the new key but kept installing into `~/Mando/StagingExtension`, where Chrome still holds a hidden record of the old ID. With two records on one folder Chrome loads neither after a restart, so the extension disappeared each time. 1.2.4 installs into a folder named after the ID and removes the old folder. If the same profile also has staging installed from the Chrome Web Store, keep only one of the two: they share an ID.
 
 **Stuck on staging 1.93.1?** Launchers before 1.2.2 read a zip committed to the `develop` branch, which the extension team stopped updating when releases moved to GitHub Releases. Install 1.2.2 or newer: it follows the newest `Extension <version> (develop)` release instead, and the first launch after installing it pulls the current build.
 
