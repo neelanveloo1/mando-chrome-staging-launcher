@@ -58,6 +58,18 @@ The adapter adds nativeMessaging permission, a dashboard-only content script, an
 
 Files are replaced transactionally only while Chrome is closed, with a prior-version backup. Tests use isolated fixtures, never the user’s real extension directory.
 
+## Staging identity
+
+The launcher installs only a build whose manifest carries the key in `EXPECTED_MANIFEST_KEY`. That key is the staging extension’s identity in `MandoHQ/app` (`extension/src/manifest.staging.json`) and Chrome derives the extension ID from it. Since 24 November 2026 it is the key of the staging Chrome Web Store listing, ID `fggnehdmbmlkfnipkodifajajdemajgb`.
+
+If the extension team changes the key again, every newer build is refused with “Staging extension identity changed”. Update all three places together and release a new installer:
+
+- `EXPECTED_MANIFEST_KEY` and `EXPECTED_EXTENSION_ID` in `launcher.sh`
+- the allowed origin in `native-host.js`
+- `allowed_origins` in `scripts/install-native-host.js`
+
+`tests/identity.test.mjs` fails if they disagree. Teammates have to remove the old unpacked entry and load `~/Mando/StagingExtension` again, because Chrome will not move an installed extension to a new ID.
+
 ## Releases
 
 1. Update `package.json`, its lockfile, `BUILD_INFO.json`, and the app’s `Info.plist`.

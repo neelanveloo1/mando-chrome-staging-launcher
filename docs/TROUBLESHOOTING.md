@@ -15,6 +15,14 @@ Quit Chrome with **⌘Q** and open the gold Mando icon. It downloads and verifie
 
 If you open ordinary Chrome directly, the launcher’s immediate update check does not run.
 
+## Launcher says “Staging extension identity changed”
+
+The extension team gave the staging extension a new key, and the installed launcher only accepts the one it was built with. Nothing was changed on your Mac. Install the latest launcher ZIP, quit Chrome with **⌘Q**, and open the gold Mando icon.
+
+A new key means a new extension ID, and Chrome will not move an unpacked extension to it. In `chrome://extensions`, remove the old **Mando AI Docs - Staging** entry, click **Load unpacked**, select `~/Mando/StagingExtension`, and sign in to the extension again.
+
+Launchers before 1.2.3 report the same problem as “Mando Chrome could not verify the latest build”.
+
 ## Dashboard cannot check GitHub
 
 Run:

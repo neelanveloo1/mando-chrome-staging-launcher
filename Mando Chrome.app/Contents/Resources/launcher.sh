@@ -24,10 +24,16 @@ readonly LOCK_DIR="$CACHE_DIR/update.lock"
 readonly METADATA_FILENAME="mando-chrome-artifact.json"
 readonly KEYCHAIN_SERVICE="com.mando.staging.github"
 readonly EXPECTED_EXTENSION_NAME="Mando AI Docs - Staging"
-readonly EXPECTED_MANIFEST_KEY="MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqn39itC3mZAW6/7I9rjunHk+14DSB6ossoq/t5tr75i+oMCI0gBNdzYXck0E4wydlFYql0FJRrbdXWUwsbyYbPzleIj9h1XztlDq5ZOLEXGdd2YP2l//AppCpUDfLkm2suV3C8hlhxq55+YFF7xxMm9ayHy0Mzl4gljJQOWizp0rOO+q4gLDc3KT2X14hWaQ7ZL78TkSzbEuaMCYc6WOGgddglIfcwrESyvU7y1RC3+rmCsJI1O2t4JFrzCvxhIGQGJZttVGCpBycMsED9Q4XGC058TcyUyd1RbWoLMrrLt3amWRybz2645mKEGtn1qxq7KqQZdz/34OTOkFfukp8wIDAQAB"
+# The staging extension's manifest key, which is also the key of its Chrome Web
+# Store listing (MandoHQ/app extension/src/manifest.staging.json). Chrome derives
+# the extension ID from it. When it changes, update the ID in native-host.js and
+# scripts/install-native-host.js too; tests/identity.test.mjs holds them together.
+readonly EXPECTED_MANIFEST_KEY="MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyEf+qDHqqWGXhmbVtgKYR6KqZh5lo/HbrGyO89knHDjgoDfTtEqNgl9QanJFnUd3xXrdQaJr8puLZ2xl3KKuqWKn9fqly4d1RZ5NX87YDnAQ06+EfOfzlCN4xUDx4OUSPai+CgWqaxwvW2+HryjlH7kwUpuYLkDmbnvbxvginE1+AUay+191jQPCCFfjhQU4A0G6JTOWuufg4l4tYa+ShPZ+BLChsXrQlC/xgwIWDlWY9BYZsnIc0q514xrI42JBf//oW86ELysqg4Y82W4mkLhHWyEhnO67iqp0K3UJRo51CTNpWAkmeUCAG8wv7n9GKxGofOxx9w49jV+3pv0afwIDAQAB"
+readonly EXPECTED_EXTENSION_ID="fggnehdmbmlkfnipkodifajajdemajgb"
 readonly STALE_MESSAGE="Mando Chrome has been updated. Close Chrome when convenient, then reopen it using Mando Chrome."
 readonly AUTH_MESSAGE="Mando Chrome cannot read the private staging build. Sign in with GitHub CLI, or store a read-only token in macOS Keychain."
 readonly VERIFY_MESSAGE="Mando Chrome could not verify the latest build. Existing extension files were left untouched."
+readonly IDENTITY_MESSAGE="The staging extension changed its identity and this version of Mando Chrome does not recognise it. Existing extension files were left untouched. Install the latest Mando Chrome launcher, then open it again."
 readonly DOWNLOAD_MESSAGE="GitHub did not finish the staging download after several automatic retries. Existing extension files were left untouched. Close Chrome and try Mando Chrome again in a minute."
 readonly NO_RELEASE_MESSAGE="GitHub has no staging release that Mando Chrome recognises. Existing extension files were left untouched. Ask the extension team whether the release pipeline changed."
 readonly CHROME_BUNDLE_ID="com.google.Chrome"
@@ -404,6 +410,24 @@ validate_manifest() {
   return 0
 }
 
+# A build that is the Mando staging extension in every respect except its key:
+# the extension team gave staging a new identity and this launcher predates it.
+manifest_identity_changed() {
+  local root="$1"
+  local manifest="$root/manifest.json"
+  local manifest_version name key
+
+  [[ -f "$manifest" ]] || return 1
+
+  manifest_version="$(plist_extract "manifest_version" "$manifest" || true)"
+  name="$(plist_extract "name" "$manifest" || true)"
+  key="$(plist_extract "key" "$manifest" || true)"
+
+  [[ "$manifest_version" == "3" ]] || return 1
+  [[ "$name" == "$EXPECTED_EXTENSION_NAME" ]] || return 1
+  [[ -n "$key" && "$key" != "$EXPECTED_MANIFEST_KEY" ]]
+}
+
 find_extension_root() {
   local extract_dir="$1"
   local item
@@ -625,6 +649,9 @@ main() {
   fi
 
   candidate="$(find_extension_root "$extract_dir" || true)"
+  if [[ -n "$candidate" ]] && manifest_identity_changed "$candidate"; then
+    fail_update_and_open_chrome "Staging extension identity changed" "$IDENTITY_MESSAGE" "Manifest key in $REMOTE_TAG is not the key this launcher pins for extension ID $EXPECTED_EXTENSION_ID"
+  fi
   if [[ -z "$candidate" ]] || ! validate_manifest "$candidate"; then
     fail_update_and_open_chrome "Wrong staging extension" "$VERIFY_MESSAGE" "ZIP did not contain exactly one valid Mando staging extension root"
   fi

@@ -49,7 +49,9 @@ If macOS blocks installation, the package is locally signed but **not Apple-nota
 
 Install the latest ZIP over your existing launcher, quit Chrome with **⌘Q**, and open it using the gold icon once. Then refresh the dashboard.
 
-Your extension data stays in place. Old private status links from version 1.1.0 are no longer needed.
+Your extension data stays in place, except for the one-time move to 1.2.3 described below. Old private status links from version 1.1.0 are no longer needed.
+
+**Stuck on staging 1.96.9, or told that Mando Chrome “could not verify the latest build”?** On 24 November 2026 the staging extension moved to the key of its Chrome Web Store listing, which gave it a new extension ID. Launchers before 1.2.3 accept only the old key, so they refuse every newer build. Install 1.2.3 or newer, quit Chrome with **⌘Q**, and open the gold icon once. Chrome does not carry an unpacked extension over to a new ID, so this one time open `chrome://extensions`, remove the old **Mando AI Docs - Staging** entry, click **Load unpacked**, select `~/Mando/StagingExtension` again, and sign in to the extension. If the same profile also has staging installed from the Chrome Web Store, keep only one of the two: they share an ID.
 
 **Stuck on staging 1.93.1?** Launchers before 1.2.2 read a zip committed to the `develop` branch, which the extension team stopped updating when releases moved to GitHub Releases. Install 1.2.2 or newer: it follows the newest `Extension <version> (develop)` release instead, and the first launch after installing it pulls the current build.
 
