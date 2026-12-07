@@ -23,7 +23,7 @@ function run(argv) {
     output.writeData(body);
   }
   try {
-    if (argv[1] !== 'chrome-extension://gonaohmomchmmkmnnioldofcabibpicp/') throw Error('Origin');
+    if (argv[1] !== 'chrome-extension://fggnehdmbmlkfnipkodifajajdemajgb/') throw Error('Origin');
     const header = input.readDataOfLength(4);
     if (Number(header.length) !== 4) throw Error('Header');
     const base64 = ObjC.unwrap(header.base64EncodedStringWithOptions(0));

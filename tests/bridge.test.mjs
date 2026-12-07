@@ -109,7 +109,7 @@ test(
   () => {
     for (const [origin, action] of [
       ['chrome-extension://wrong/', 'status'],
-      ['chrome-extension://gonaohmomchmmkmnnioldofcabibpicp/', 'execute'],
+      ['chrome-extension://fggnehdmbmlkfnipkodifajajdemajgb/', 'execute'],
     ]) {
       const body = Buffer.from(JSON.stringify({ action })),
         header = Buffer.alloc(4);

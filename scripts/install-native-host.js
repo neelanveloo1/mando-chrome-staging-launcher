@@ -6,7 +6,7 @@ function run(argv) {
     description: 'Mando read-only staging build check',
     path: home + '/Applications/Mando Chrome.app/Contents/Resources/native-host.sh',
     type: 'stdio',
-    allowed_origins: ['chrome-extension://gonaohmomchmmkmnnioldofcabibpicp/'],
+    allowed_origins: ['chrome-extension://fggnehdmbmlkfnipkodifajajdemajgb/'],
   };
   if (
     !$(JSON.stringify(manifest, null, 2)).writeToFileAtomicallyEncodingError(

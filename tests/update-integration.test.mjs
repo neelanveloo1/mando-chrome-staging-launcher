@@ -107,6 +107,27 @@ test(
       assert.equal(result.status, 1);
       assert.match(result.stdout, /No staging release found/);
       assert.equal(JSON.parse(readFileSync(marker)).artifact_sha, sha);
+      // Staging under a key this launcher does not pin: refused, and named as such.
+      const rekeyed = join(root, 'rekeyed');
+      mkdirSync(rekeyed);
+      writeFileSync(join(rekeyed, 'worker.js'), '// fixture background worker\n');
+      writeFileSync(
+        join(rekeyed, 'manifest.json'),
+        JSON.stringify({ ...manifest, version: '9.9.11', key: 'another' + key }),
+      );
+      const rekeyedZip = join(root, 'rekeyed.zip');
+      execFileSync('/usr/bin/zip', ['-q', rekeyedZip, 'manifest.json', 'worker.js'], {
+        cwd: rekeyed,
+      });
+      const rekeyedSha = createHash('sha256').update(readFileSync(rekeyedZip)).digest('hex');
+      const rekeyedReleases = releases('sha256:' + rekeyedSha);
+      rekeyedReleases[1].assets[1].size = readFileSync(rekeyedZip).length;
+      writeFileSync(metadata, JSON.stringify(rekeyedReleases));
+      result = run('0', { TEST_ZIP: rekeyedZip });
+      assert.equal(result.status, 1);
+      assert.match(result.stdout, /Staging extension identity changed/);
+      assert.equal(JSON.parse(readFileSync(marker)).artifact_sha, sha);
+      assert.equal(JSON.parse(readFileSync(join(ext, 'manifest.json'))).key, key);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
